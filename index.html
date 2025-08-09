@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸运数字游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* 半屏容器 */
+        .half-screen-container {
+            width: 100%;
+            height: 50vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 语音房入口界面 */
+        .voice-room-entry {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: transform 0.5s ease;
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .voice-room-entry.hidden {
+            transform: translateY(100%);
+        }
+
+        .entry-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .entry-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .entry-subtitle {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-entry-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            max-width: 250px;
+            width: 90%;
+        }
+
+        .game-entry-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .game-entry-card:active {
+            transform: translateY(-1px);
+        }
+
+        .game-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.4);
+        }
+
+        .game-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .game-description {
+            font-size: 12px;
+            color: #7f8c8d;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+
+        .enter-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .enter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+        }
+
+        /* 游戏主界面 - 底部半屏显示 */
+        .game-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.2);
+            overflow-y: auto;
+            overflow-x: hidden;
+            z-index: 5;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 15px;
+            padding-bottom: 20px;
+        }
+
+        /* 游戏主界面 */
+        .game-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .game-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .game-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .prize-pool {
+            text-align: center;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            padding: 12px;
+            border-radius: 10px;
+            color: white;
+        }
+
+        .prize-label {
+            font-size: 12px;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+
+        .prize-amount {
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .countdown {
+            text-align: center;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            padding: 12px;
+            border-radius: 10px;
+            color: white;
+        }
+
+        .countdown-label {
+            font-size: 12px;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+
+        .countdown-time {
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .countdown-time.warning {
+            color: #e74c3c;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* 下注网格 */
+        .betting-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .number-cell {
+            background: linear-gradient(135deg, #ecf0f1, #bdc3c7);
+            border-radius: 10px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .number-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            border-color: #3498db;
+        }
+
+        .number {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 6px;
+        }
+
+        .bet-amount {
+            font-size: 9px;
+            color: #7f8c8d;
+            margin-bottom: 3px;
+        }
+
+        .bet-count {
+            font-size: 9px;
+            color: #7f8c8d;
+        }
+
+        /* 中奖记录跑马灯 */
+        .winner-marquee {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 20s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* 模拟按钮区域 */
+        .simulation-buttons {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .simulation-buttons h3 {
+            margin-bottom: 12px;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 4px;
+            border-radius: 18px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* 轮盘动画 */
+        .spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner-icon {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 中奖公告遮罩 */
+        .winner-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .winner-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.5s ease;
+            max-width: 280px;
+            width: 90%;
+        }
+
+        .winner-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .winner-message {
+            font-size: 16px;
+            margin-bottom: 12px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            line-height: 1.4;
+        }
+
+        /* 金币飘落动画 */
+        .coin {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #f1c40f;
+            border-radius: 50%;
+            animation: fall 3s linear infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* 返回按钮 */
+        .back-btn {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 480px) {
+            .game-info {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .betting-grid {
+                gap: 6px;
+            }
+            
+            .number-cell {
+                padding: 10px 6px;
+            }
+            
+            .number {
+                font-size: 16px;
+            }
+            
+            .prize-amount, .countdown-time {
+                font-size: 16px;
+            }
+            
+            .container {
+                padding: 12px;
+                padding-bottom: 15px;
+            }
+        }
+
+        /* 确保页面内容不会超出半屏 */
+        body {
+            overflow: hidden;
+        }
+
+        /* 自定义滚动条样式 */
+        .game-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .game-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .game-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .game-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 中奖号码选中效果 */
+        .number-cell.winner {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border-color: #f39c12;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(243, 156, 18, 0.4);
+            animation: winnerPulse 2s ease-in-out infinite;
+        }
+
+        .number-cell.winner .number {
+            color: white;
+            font-size: 22px;
+        }
+
+        .number-cell.winner .bet-amount,
+        .number-cell.winner .bet-count {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        @keyframes winnerPulse {
+            0%, 100% { 
+                transform: scale(1.1);
+                box-shadow: 0 8px 25px rgba(243, 156, 18, 0.4);
+            }
+            50% { 
+                transform: scale(1.15);
+                box-shadow: 0 12px 30px rgba(243, 156, 18, 0.6);
+            }
+        }
+
+        /* 中奖号码提示 */
+        .winner-announcement {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            animation: winnerSlideIn 0.5s ease;
+            max-width: 200px;
+            width: 90%;
+        }
+
+        .winner-announcement h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .winner-announcement p {
+            font-size: 16px;
+            margin: 0;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes winnerSlideIn {
+            from {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 语音房入口界面 -->
+    <div class="voice-room-entry" id="voiceRoomEntry">
+        <div class="entry-header">
+            <div class="entry-title">🎤 语音房</div>
+            <div class="entry-subtitle">欢迎来到幸运数字游戏</div>
+        </div>
+        
+        <div class="game-entry-card" onclick="enterGame()">
+            <div class="game-icon">🎯</div>
+            <div class="game-name">幸运数字</div>
+            <div class="game-description">猜中幸运数字，赢取丰厚奖励！<br>每轮都有大奖等你来拿</div>
+            <button class="enter-btn">进入游戏</button>
+        </div>
+    </div>
+
+    <!-- 游戏主界面 -->
+    <div class="game-container" id="gameContainer" style="display: none;">
+        <button class="back-btn" onclick="backToEntry()">← 返回</button>
+        
+        <div class="container">
+            <!-- 游戏主界面 -->
+            <div class="game-panel">
+                <h1 class="game-title">幸运数字 第 8 轮</h1>
+                
+                <div class="game-info">
+                    <div class="prize-pool">
+                        <div class="prize-label">本轮奖池</div>
+                        <div class="prize-amount" id="prizeAmount">1,888,000</div>
+                    </div>
+                    
+                    <div class="countdown">
+                        <div class="countdown-label">倒计时</div>
+                        <div class="countdown-time" id="countdownTime">08:18</div>
+                    </div>
+                </div>
+                
+                <!-- 下注网格 -->
+                <div class="betting-grid" id="bettingGrid">
+                    <div class="number-cell" data-number="0">
+                        <div class="number">0</div>
+                        <div class="bet-amount">总下注: 45,200</div>
+                        <div class="bet-count">18人</div>
+                    </div>
+                    <div class="number-cell" data-number="1">
+                        <div class="number">1</div>
+                        <div class="bet-amount">总下注: 67,800</div>
+                        <div class="bet-count">25人</div>
+                    </div>
+                    <div class="number-cell" data-number="2">
+                        <div class="number">2</div>
+                        <div class="bet-amount">总下注: 89,400</div>
+                        <div class="bet-count">32人</div>
+                    </div>
+                    <div class="number-cell" data-number="3">
+                        <div class="number">3</div>
+                        <div class="bet-amount">总下注: 56,700</div>
+                        <div class="bet-count">21人</div>
+                    </div>
+                    <div class="number-cell" data-number="4">
+                        <div class="number">4</div>
+                        <div class="bet-amount">总下注: 78,900</div>
+                        <div class="bet-count">28人</div>
+                    </div>
+                    <div class="number-cell" data-number="5">
+                        <div class="number">5</div>
+                        <div class="bet-amount">总下注: 92,300</div>
+                        <div class="bet-count">35人</div>
+                    </div>
+                    <div class="number-cell" data-number="6">
+                        <div class="number">6</div>
+                        <div class="bet-amount">总下注: 63,500</div>
+                        <div class="bet-count">24人</div>
+                    </div>
+                    <div class="number-cell" data-number="7">
+                        <div class="number">7</div>
+                        <div class="bet-amount">总下注: 71,200</div>
+                        <div class="bet-count">26人</div>
+                    </div>
+                    <div class="number-cell" data-number="8">
+                        <div class="number">8</div>
+                        <div class="bet-amount">总下注: 84,600</div>
+                        <div class="bet-count">30人</div>
+                    </div>
+                    <div class="number-cell" data-number="9">
+                        <div class="number">9</div>
+                        <div class="bet-amount">总下注: 59,800</div>
+                        <div class="bet-count">22人</div>
+                    </div>
+                </div>
+                
+                <!-- 轮盘动画 -->
+                <div class="spinner" id="spinner">
+                    <div class="spinner-icon"></div>
+                    <p style="margin-top: 15px; font-size: 16px; color: #7f8c8d;">开奖中...</p>
+                </div>
+                
+                <!-- 中奖记录跑马灯 -->
+                <div class="winner-marquee">
+                    <div class="marquee-content">
+                        恭喜 '玩家小A' 抽中数字 5！&nbsp;&nbsp;&nbsp;&nbsp;
+                        恭喜 '霸总' 抽中数字 2！&nbsp;&nbsp;&nbsp;&nbsp;
+                        恭喜 '幸运星' 抽中数字 8！&nbsp;&nbsp;&nbsp;&nbsp;
+                        恭喜 '王者归来' 抽中数字 1！&nbsp;&nbsp;&nbsp;&nbsp;
+                        恭喜 '小幸运' 抽中数字 6！&nbsp;&nbsp;&nbsp;&nbsp;
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模拟按钮区域 -->
+            <div class="simulation-buttons">
+                <h3>模拟交互演示</h3>
+                <button class="btn" onclick="simulateBet()">模拟玩家下注</button>
+                <button class="btn" onclick="simulateDraw()">模拟开奖</button>
+                <button class="btn" onclick="simulateWin()">模拟中奖</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 中奖公告遮罩 -->
+    <div class="winner-overlay" id="winnerOverlay">
+        <div class="winner-card">
+            <div class="winner-title">恭喜！</div>
+            <div class="winner-message">玩家'霸总'独享 2,500,000 钻石大奖！</div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        let gameState = {
+            prizePool: 1888000,
+            countdown: 498, // 8分18秒 = 498秒
+            isDrawing: false,
+            isWinnerAnnounced: false
+        };
+
+        // 进入游戏
+        function enterGame() {
+            document.getElementById('voiceRoomEntry').classList.add('hidden');
+            document.getElementById('gameContainer').style.display = 'block';
+            
+            // 延迟隐藏入口界面
+            setTimeout(() => {
+                document.getElementById('voiceRoomEntry').style.display = 'none';
+            }, 500);
+        }
+
+        // 返回入口界面
+        function backToEntry() {
+            document.getElementById('gameContainer').style.display = 'none';
+            document.getElementById('voiceRoomEntry').style.display = 'block';
+            
+            // 延迟显示入口界面
+            setTimeout(() => {
+                document.getElementById('voiceRoomEntry').classList.remove('hidden');
+            }, 50);
+        }
+
+        // 倒计时功能
+        function updateCountdown() {
+            if (gameState.countdown > 0) {
+                gameState.countdown--;
+                const minutes = Math.floor(gameState.countdown / 60);
+                const seconds = gameState.countdown % 60;
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                const countdownElement = document.getElementById('countdownTime');
+                if (countdownElement) {
+                    countdownElement.textContent = timeString;
+                    
+                    // 少于30秒时变红色
+                    if (gameState.countdown <= 30) {
+                        countdownElement.classList.add('warning');
+                    } else {
+                        countdownElement.classList.remove('warning');
+                    }
+                }
+            }
+        }
+
+        // 每秒更新倒计时
+        setInterval(updateCountdown, 1000);
+
+        // 模拟玩家下注
+        function simulateBet() {
+            if (gameState.isDrawing) return;
+            
+            // 随机增加奖池
+            const increase = Math.floor(Math.random() * 50000) + 10000;
+            gameState.prizePool += increase;
+            document.getElementById('prizeAmount').textContent = gameState.prizePool.toLocaleString();
+            
+            // 随机选择一个数字增加下注
+            const randomNumber = Math.floor(Math.random() * 10);
+            const numberCell = document.querySelector(`[data-number="${randomNumber}"]`);
+            const betAmountElement = numberCell.querySelector('.bet-amount');
+            const betCountElement = numberCell.querySelector('.bet-count');
+            
+            // 解析当前下注金额和人数
+            let currentBet = parseInt(betAmountElement.textContent.match(/\d+/g)[0]);
+            let currentCount = parseInt(betCountElement.textContent.match(/\d+/g)[0]);
+            
+            // 增加下注
+            const betIncrease = Math.floor(Math.random() * 10000) + 5000;
+            const countIncrease = Math.floor(Math.random() * 5) + 1;
+            
+            currentBet += betIncrease;
+            currentCount += countIncrease;
+            
+            betAmountElement.textContent = `总下注: ${currentBet.toLocaleString()}`;
+            betCountElement.textContent = `${currentCount}人`;
+            
+            // 添加动画效果
+            numberCell.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                numberCell.style.transform = 'scale(1)';
+            }, 200);
+        }
+
+        // 模拟开奖
+        function simulateDraw() {
+            if (gameState.isDrawing) return;
+            
+            gameState.isDrawing = true;
+            
+            // 隐藏下注网格
+            document.getElementById('bettingGrid').style.display = 'none';
+            
+            // 显示轮盘动画
+            document.getElementById('spinner').style.display = 'block';
+            
+            // 3秒后停止动画并显示中奖号码
+            setTimeout(() => {
+                document.getElementById('spinner').style.display = 'none';
+                document.getElementById('bettingGrid').style.display = 'grid';
+                
+                // 随机选择中奖号码
+                const winningNumber = Math.floor(Math.random() * 10);
+                const winningCell = document.querySelector(`[data-number="${winningNumber}"]`);
+                
+                // 添加中奖效果
+                winningCell.classList.add('winner');
+                
+                // 显示中奖提示
+                showWinnerAnnouncement(winningNumber);
+                
+                // 5秒后移除中奖效果
+                setTimeout(() => {
+                    winningCell.classList.remove('winner');
+                }, 5000);
+                
+                gameState.isDrawing = false;
+            }, 3000);
+        }
+
+        // 显示中奖提示
+        function showWinnerAnnouncement(winningNumber) {
+            // 移除之前的中奖提示
+            const existingAnnouncement = document.querySelector('.winner-announcement');
+            if (existingAnnouncement) {
+                existingAnnouncement.remove();
+            }
+            
+            // 创建中奖提示
+            const announcement = document.createElement('div');
+            announcement.className = 'winner-announcement';
+            announcement.innerHTML = `
+                <h3>🎉 开奖结果</h3>
+                <p>幸运数字：<strong>${winningNumber}</strong></p>
+            `;
+            
+            // 添加到游戏容器
+            const gameContainer = document.getElementById('gameContainer');
+            gameContainer.appendChild(announcement);
+            
+            // 3秒后自动移除提示
+            setTimeout(() => {
+                if (announcement.parentNode) {
+                    announcement.remove();
+                }
+            }, 3000);
+        }
+
+        // 模拟中奖
+        function simulateWin() {
+            if (gameState.isWinnerAnnounced) return;
+            
+            gameState.isWinnerAnnounced = true;
+            
+            // 显示中奖公告
+            const overlay = document.getElementById('winnerOverlay');
+            overlay.style.display = 'block';
+            
+            // 创建金币飘落效果
+            createCoinRain();
+            
+            // 5秒后自动隐藏
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                gameState.isWinnerAnnounced = false;
+            }, 5000);
+        }
+
+        // 创建金币飘落效果
+        function createCoinRain() {
+            const overlay = document.getElementById('winnerOverlay');
+            
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const coin = document.createElement('div');
+                    coin.className = 'coin';
+                    coin.style.left = Math.random() * 100 + '%';
+                    coin.style.animationDelay = Math.random() * 2 + 's';
+                    overlay.appendChild(coin);
+                    
+                    // 动画结束后移除金币
+                    setTimeout(() => {
+                        if (coin.parentNode) {
+                            coin.parentNode.removeChild(coin);
+                        }
+                    }, 3000);
+                }, i * 100);
+            }
+        }
+
+        // 数字格子点击事件
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.number-cell') && !gameState.isDrawing) {
+                const cell = e.target.closest('.number-cell');
+                const number = cell.getAttribute('data-number');
+                alert(`你选择了数字 ${number}！`);
+            }
+        });
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('幸运数字游戏已加载完成！');
+        });
+    </script>
+</body>
+</html>
